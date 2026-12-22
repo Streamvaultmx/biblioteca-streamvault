@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#12100d">
+<title>Biblioteca StreamVault</title>
+<style>
+:root{--ink:#12100d;--ink2:#1b1712;--paper:#f2e8d5;--paper2:#e7d9bd;--gold:#c9a227;--gold2:#e5c65b;--muted:#b8a888;--line:#3a3226;--serif:Georgia,'Times New Roman',serif;--sans:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(1200px 600px at 80% -10%,#2a2113,transparent),var(--ink);color:var(--paper);font-family:var(--sans)}
+.hidden{display:none!important}.grain{position:fixed;inset:0;pointer-events:none;opacity:.05;background-image:repeating-linear-gradient(0deg,#fff 0 1px,transparent 1px 3px)}
+.kicker{letter-spacing:.35em;text-transform:uppercase;color:var(--gold);font-size:.72rem;margin:0}
+h1,h2,h3{font-family:var(--serif);font-weight:500}h1{font-size:clamp(2.6rem,9vw,4.5rem);line-height:1.02;margin:.3em 0}h1 em{color:var(--gold2)}
+.login{min-height:100svh;display:grid;place-items:center;padding:24px;position:relative}
+.login-card{width:min(430px,100%);background:linear-gradient(160deg,var(--ink2),#14110d);border:1px solid var(--line);border-radius:20px;padding:34px 30px;box-shadow:0 30px 80px rgba(0,0,0,.6);z-index:1}
+.login-sub{color:var(--muted)}label{display:block;margin:16px 0 6px;font-size:.85rem;color:var(--muted)}
+input,select{width:100%;padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:#0e0c09;color:var(--paper);font-size:1rem}
+.btn{border:1px solid var(--line);background:transparent;color:var(--paper);padding:13px 18px;border-radius:999px;cursor:pointer;font-size:1rem}
+.btn.gold{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#1a1505;border:none;font-weight:700;width:100%;margin-top:18px}
+.btn.ghost:hover{border-color:var(--gold)}.btn.small{padding:8px 14px}.btn:disabled{opacity:.45;cursor:not-allowed}
+.login-actions{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}.error{color:#ff9c8a;min-height:1.2em}.fine{color:var(--muted);font-size:.82rem}
+.shelf{position:absolute;bottom:0;left:0;right:0;height:110px;display:flex;align-items:flex-end;gap:6px;padding:0 6vw;opacity:.5}
+.shelf span{flex:1;border-radius:4px 4px 0 0;background:linear-gradient(180deg,#4a3a1e,#241b0e)}
+.shelf span:nth-child(odd){height:78%}.shelf span:nth-child(even){height:96%;background:linear-gradient(180deg,#5d2e22,#2a150f)}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:22px clamp(16px,5vw,56px);border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(18,16,13,.92);backdrop-filter:blur(8px);z-index:5}
+.topbar h2{margin:.15em 0 0;font-size:1.7rem}.session{display:flex;gap:10px;align-items:center}
+.badge{border:1px solid var(--gold);color:var(--gold2);border-radius:999px;padding:6px 12px;font-size:.8rem}
+.hero{padding:26px clamp(16px,5vw,56px) 8px}.counts{font-family:var(--serif);font-size:1.25rem;color:var(--paper2)}
+.controls{display:grid;grid-template-columns:1fr 160px 190px;gap:10px}@media(max-width:640px){.controls{grid-template-columns:1fr 1fr}.controls input{grid-column:1/-1}}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px;padding:22px clamp(16px,5vw,56px)}
+.card{background:linear-gradient(165deg,var(--ink2),#14110d);border:1px solid var(--line);border-radius:16px;padding:20px;cursor:pointer;min-height:190px;display:flex;flex-direction:column;gap:8px;transition:transform .15s,border-color .15s;text-align:left;color:inherit}
+.card:hover{transform:translateY(-3px);border-color:var(--gold)}
+.spine{width:34px;height:5px;border-radius:3px;background:var(--gold)}.card.audio .spine{background:#8a4b2d}
+.card h3{margin:0;font-size:1.18rem;line-height:1.25}.card .author{color:var(--muted);margin:0}
+.card .meta{margin-top:auto;color:var(--gold2);font-size:.78rem;letter-spacing:.12em;text-transform:uppercase}
+.empty,footer{padding:10px clamp(16px,5vw,56px) 34px;color:var(--muted)}
+.viewer{position:fixed;inset:0;background:rgba(5,4,3,.78);display:grid;place-items:center;padding:16px;z-index:10}
+.viewer-card{width:min(620px,100%);max-height:92svh;overflow:auto;background:var(--ink2);border:1px solid var(--line);border-radius:20px;padding:30px;position:relative}
+.viewer-card h3{font-size:1.9rem;margin:.25em 0}.close{position:absolute;top:14px;right:16px;background:none;border:none;color:var(--paper);font-size:1.8rem;cursor:pointer}
+.page{background:var(--paper);color:#2a2113;border-radius:8px;padding:34px 28px;min-height:300px;font-family:var(--serif);transform-origin:top center}
+.zoom{display:flex;align-items:center;gap:10px;margin-top:14px}.zoom button{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--paper);font-size:1.2rem}
+.disc{width:150px;height:150px;margin:14px auto;border-radius:50%;background:repeating-radial-gradient(circle,#241d12 0 4px,#171208 4px 8px);border:2px solid var(--gold)}
+.times{display:flex;justify-content:space-between;color:var(--muted);font-size:.85rem}
+.player-controls{display:flex;justify-content:center;align-items:center;gap:12px;margin:14px 0}
+.player-controls button{border:1px solid var(--line);background:transparent;color:var(--paper);border-radius:999px;padding:11px 16px;cursor:pointer}
+.player-controls .play{width:62px;height:62px;border-radius:50%;background:var(--gold);color:#1a1505;font-size:1.3rem;border:none}
+.player-controls select{width:auto}.page iframe,.page img{width:100%;height:65svh;border:0;border-radius:6px;background:#fff}.page img{height:auto}.page pre{white-space:pre-wrap;font-family:inherit}
+.epub-nav{display:flex;align-items:center;gap:8px;margin-top:14px}.epub-nav button{border:1px solid var(--line);background:transparent;color:var(--paper);border-radius:999px;padding:10px 14px;cursor:pointer;white-space:nowrap}.epub-nav button:disabled{opacity:.4;cursor:not-allowed}.epub-nav select{flex:1;min-width:0;padding:10px}.epub-count{color:var(--muted);font-size:.82rem;text-align:center;margin-top:6px}
+
+</style>
+</head>
+<body>
+<div class="grain" aria-hidden="true"></div>
+<section id="loginView" class="login">
+  <div class="login-card">
+    <p class="kicker">StreamVault</p>
+    <h1>Biblioteca<br><em>nocturna</em></h1>
+    <p class="login-sub">Tu biblioteca personal: libros y audiolibros en un solo lugar.</p>
+    <form id="loginForm">
+      <label>Correo<input id="email" type="email" autocomplete="username" required placeholder="tu@correo.com"></label>
+      <label>Contraseña<input id="password" type="password" autocomplete="current-password" required placeholder="••••••••"></label>
+      <button class="btn gold" type="submit">Entrar</button>
+      <p id="loginError" class="error" role="alert"></p>
+    </form>
+    <div class="login-actions">
+      <button id="trialBtn" class="btn ghost" type="button">Probar 15 minutos</button>
+      <button id="installBtn" class="btn ghost hidden" type="button">Añadir a pantalla principal</button>
+    </div>
+    <p class="fine">La cuenta de prueba dura 15 minutos y no permite descargar archivos.</p>
+  </div>
+  <div class="shelf" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+</section>
+<main id="appView" class="hidden">
+  <header class="topbar">
+    <div><p class="kicker">StreamVault</p><h2>Biblioteca nocturna</h2></div>
+    <div class="session"><span id="sessionBadge" class="badge"></span>
+    <button id="logoutBtn" class="btn ghost small" type="button">Salir</button></div>
+  </header>
+  <section class="hero">
+    <p id="counts" class="counts"></p>
+    <div class="controls">
+      <input id="search" type="search" placeholder="Buscar título o autor…">
+      <select id="typeFilter"><option value="">Todo</option><option value="libro">Libros</option><option value="audiolibro">Audiolibros</option></select>
+      <select id="catFilter"><option value="">Categorías</option></select>
+    </div>
+  </section>
+  <section id="grid" class="grid" aria-live="polite"></section>
+  <p id="empty" class="empty hidden">Ningún título coincide con tu búsqueda.</p>
+  <footer>Biblioteca StreamVault · Contenido desde tu servidor privado en Cloudflare.</footer>
+</main>
+<div id="viewer" class="viewer hidden" role="dialog" aria-modal="true">
+  <div class="viewer-card">
+    <button id="closeViewer" class="close" type="button" aria-label="Cerrar">×</button>
+    <p id="viewerType" class="kicker"></p><h3 id="viewerTitle"></h3><p id="viewerAuthor" class="author"></p>
+    <div id="readerPane" class="pane hidden">
+      <div class="page" id="readerPage"><p class="page-note">Aquí se muestran las hojas originales del libro cuando conectes tu servidor de contenido.</p></div>
+      <div id="epubNav" class="epub-nav hidden"><button id="epubPrev" type="button">← Anterior</button><select id="epubChapter" aria-label="Capítulo"></select><button id="epubNext" type="button">Siguiente →</button></div>
+      <p id="epubCount" class="epub-count hidden"></p>
+      <div class="zoom"><button id="zoomOut" type="button">−</button>
+      <input id="zoomRange" type="range" min="50" max="200" value="85">
+      <button id="zoomIn" type="button">+</button><span id="zoomLabel">85%</span></div>
+    </div>
+    <div id="playerPane" class="pane hidden">
+      <div class="disc" aria-hidden="true"></div>
+      <audio id="audio" preload="metadata"></audio>
+      <input id="seek" type="range" min="0" max="100" value="0">
+      <div class="times"><span id="cur">0:00</span><span id="dur">0:00</span></div>
+      <div class="player-controls">
+        <button id="back10" type="button">−10 s</button>
+        <button id="playBtn" class="play" type="button">▶</button>
+        <button id="fwd10" type="button">+10 s</button>
+        <select id="speed"><option>0.75</option><option selected>1</option><option>1.25</option><option>1.5</option><option>2</option></select>
+      </div>
+      <p class="fine">Escucha en segundo plano mientras usas tu celular.</p>
+    </div>
+    <button id="downloadBtn" class="btn gold" type="button">Descargar mi archivo</button>
+    <p id="viewerNote" class="fine"></p>
+  </div>
+</div>
+<script>
+// ====== EDITA SOLO ESTA LÍNEA ======
+// Pega aquí la URL de tu Worker de Cloudflare, sin diagonal al final.
+// Ejemplo: const API_BASE = "https://biblioteca-streamvault.tu-usuario.workers.dev";
+const API_BASE = "https://biblioteca-streamvault-api.ortizgarcialuisazriel.workers.dev";
+window.SV_CONFIG = { backendUrl: API_BASE.includes("TU-WORKER") ? "" : API_BASE };
+</script>
+<script>
+window.SV_CATALOG = [{"title": "Activa El Pensamiento Positivo El poder en tu mente", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/activa-el-pensamiento-positivo-el-poder-en-tu-mente.mp3"}, {"title": "Alcanza tu exito atravez de coaching", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/alcanza-tu-exito-atravez-de-coaching.mp3"}, {"title": "Alex Dey", "author": "Créalo si se puede", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/crealo-si-se-puede-alex-dey.mp3"}, {"title": "Alfonso Lara Castilla", "author": "La Busqueda", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/la-busqueda-alfonso-lara-castilla.mp3"}, {"title": "Alfredo Culebro", "author": "Esto tiene que cambiar", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Alice Bailey - La Educacion en La Nueva Era", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Allen carr", "author": "Es facil dejar de fumar", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/es-facil-dejar-de-fumar-allen-carr.mp3"}, {"title": "Allenkar", "author": "Dejar de fumar", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/dejar-de-fumar-allenkar.mp3"}, {"title": "Andrew Cohen", "author": "Viva Iluminación", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/andrew-cohen-viva-iluminacion.mp3"}, {"title": "Andrew Corentt - Yo Soy Feliz, Yo Soy Rico", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Andrew Matthews", "author": "Por favor Sea Feliz", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/por-favor-sea-feliz-andrew-matthews.mp3"}, {"title": "AREAS DE APRENDIZAJE", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Asi como un hombre piensa", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "AUDIOLIBROS SELECCION", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "AUDIOLIBROS SELECCION 2", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Audios Subliminales", "author": "Mente", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Aura", "author": "Carlos Fuentes", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/carlos-fuentes-aura.mp3"}, {"title": "Brian Tracy - 21 Leyes absolutamente inquebrantables del dinero", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Callese y venda", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/callese-y-venda.mp3"}, {"title": "Camilo Cruz", "author": "La ley de la atracción", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/camilo-cruz-la-ley-de-la-atraccion.mp3"}, {"title": "Camilo José Cela", "author": "La familia de Pascual Duarte", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Como crear abundancia", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Como ganar amigos e influir sobre las personas (D Carnegie)", "author": "", "type": "audiolibro", "category": "Destacados", "file": "audiolibros/como-ganar-amigos.mp3"}, {"title": "Conny Mendez", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Controlando y conociendo nuestra mente", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/controlando-y-conociendo-nuestra-mente.mp3"}, {"title": "Crecimiento personal a traves de PNL", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Cuauhtemoc Sanchez", "author": "Forme Equipos Trascendentes", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Curativos", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/curativos.mp3"}, {"title": "Dalai Lama", "author": "Adiestrar la Mente", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/dalai-lama-adiestrar-la-mente.mp3"}, {"title": "David J Schwartz", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/david-j-schwartz.mp3"}, {"title": "Dejar de Fumar- jamespoetrodriguez", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/dejar-de-fumar-jamespoetrodriguez.mp3"}, {"title": "Denis Waitley", "author": "La Psicologia del Ganador", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Despertando al gigante interior (A.Robbins)", "author": "", "type": "audiolibro", "category": "Destacados", "file": "audiolibros/despertando-al-gigante-interior.mp3"}, {"title": "Doctorado en Ventas", "author": "Omar Villalobos", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/doctorado-en-ventas-omar-villalobos.mp3"}, {"title": "Don Miguel Ruiz", "author": "Los Acuerdos", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/don-miguel-ruiz-los-acuerdos.mp3"}, {"title": "Dr Cesar Loza", "author": "Actitudes positivas", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Duramas", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/duramas.mp3"}, {"title": "e-commerce y ventas", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/e-commerce-y-ventas.mp3"}, {"title": "El Alquimista", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/el-alquimista.mp3"}, {"title": "El Caballero De La Armadura Oxidada", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/el-caballero-de-la-armadura-oxidada.mp3"}, {"title": "El codigo de la emocion", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/el-codigo-de-la-emocion.mp3"}, {"title": "El Exito no llega por casualidad", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/el-exito-no-llega-por-casualidad.mp3"}, {"title": "El hombre mas rico de Babilonia", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/el-hombre-mas-rico-de-babilonia.mp3"}, {"title": "El Jarron Azul", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/el-jarron-azul.mp3"}, {"title": "El libro del buen dormir", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/el-libro-del-buen-dormir.mp3"}, {"title": "El lider de la proxima generacion", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/el-lider-de-la-proxima-generacion.mp3"}, {"title": "El Poder del ahora", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/el-poder-del-ahora.mp3"}, {"title": "El poder del Pensamiento", "author": "Deepak Chopra", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/el-poder-del-pensamiento-positivo.mp3"}, {"title": "El poder del pensamiento positivo", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/el-poder-del-pensamiento-positivo.mp3"}, {"title": "El poder Ilimitado. (Magia)", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/el-poder-ilimitado-magia.mp3"}, {"title": "El poder para aprovechar el cambio", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "El poder para hablar en publico", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/el-poder-para-hablar-en-publico.mp3"}, {"title": "El psicoanalista", "author": "John Katzenbach", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/el-psicoanalista-john-katzenbach.mp3"}, {"title": "El punto clave", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/el-punto-clave.mp3"}, {"title": "El Secreto -Latino", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/el-secreto-latino.mp3"}, {"title": "El Secreto de la Excelencia", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "El secreto de las 7 semillas", "author": "", "type": "audiolibro", "category": "Destacados", "file": "audiolibros/secreto-7-semillas.mp3"}, {"title": "El talento nunca es suficiente", "author": "John Maxwell", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/el-talento-nunca-es-suficiente-john-maxwell.mp3"}, {"title": "El talento nunca es suficiente. John Maxwell", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/el-talento-nunca-es-suficiente-john-maxwell.mp3"}, {"title": "El vendedor elegantemente irresistible", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/el-vendedor-elegantemente-irresistible.mp3"}, {"title": "El Vendedor Mas Grande Del Mundo", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/el-vendedor-mas-grande-del-mundo.mp3"}, {"title": "El-monge-que-vendio-su-ferrarI (Robin S. Sharma)", "author": "", "type": "audiolibro", "category": "Destacados"}, {"title": "Eldon Taylor - Como desarrollar el poder de la mente", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Estrategias para alcanzar el exito", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/estrategias-para-alcanzar-el-exito.mp3"}, {"title": "Etica", "author": "John Maxwell", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Francesco - Una Vida Entre El Cielo Y la Tierra", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Generacion idiota", "author": "Agustin Laje", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/generacion-idiota-agustin-laje.mp3"}, {"title": "Guia para invertir", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/guia-para-invertir.mp3"}, {"title": "Guilermo Villa Rios - PNL Dime como Hablas y te dire Quien Eres", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Guy Kawasaki", "author": "El arte de empezar", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/guy-kawasaki-el-arte-de-empezar.mp3"}, {"title": "Hábitos atómicos (James Clear)", "author": "", "type": "audiolibro", "category": "Destacados", "file": "audiolibros/habitos-atomicos.mp3"}, {"title": "Habla Menos actúa mas (B Tracy)", "author": "", "type": "audiolibro", "category": "Destacados", "file": "audiolibros/habla-menos-actua-mas.mp3"}, {"title": "Jhin Rown", "author": "Controle su vida", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Joseph Murphy - El Poder de La Mente Subconsciente", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/joseph-murphy-el-poder-de-la-mente-subconsciente.mp3"}, {"title": "Juan salvador", "author": "gaviota", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Jurgen Klaric - Diez técnicas para hablar en publico", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "juventud en extasis", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/juventud-en-extasis.mp3"}, {"title": "Krishnamurti", "author": "El Arte de Vivir", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/el-arte-de-vivir-krishnamurti.mp3"}, {"title": "Kyron", "author": "12 Capas del ADN", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "La buena suerte", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/la-buena-suerte.mp3"}, {"title": "La carrera contra el tiempo", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "La excelencia del vendedor profesional", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/la-excelencia-del-vendedor-profesional.mp3"}, {"title": "La ley de la Atracción", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/camilo-cruz-la-ley-de-la-atraccion.mp3"}, {"title": "La magia de pensar en grande", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/la-magia-de-pensar-en-grande.mp3"}, {"title": "La palabra es tu varita Magica", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/la-palabra-es-tu-varita-magica.mp3"}, {"title": "La psicologia del ganador", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Lao Tse", "author": "El libro del Tao", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/el-libro-del-tao-lao-tse.mp3"}, {"title": "las 7 leyes espirituales del exito", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "las mascaras de los miedos", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Las tablas esmeralda de Thoth", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "León tolstoy", "author": "Anna Karenina", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/leon-tolstoy-anna-karenina.mp3"}, {"title": "Lern Born", "author": "Águila o Gallina", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Lewis Carroll - Alicia en el País de las Maravillas", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Lex Grossman", "author": "El Codice secreto", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Libro Vendele a la Mente", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/libro-vendele-a-la-mente.mp3"}, {"title": "Liderazgo", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "liderazgo con i minuscula", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Liderazgo Con Proposito", "author": "Rick Warren", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/liderazgo-con-proposito-rick-warren.mp3"}, {"title": "Llaves Tonales del Rayo Violeta", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "lo mejor de ti", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/lo-mejor-de-ti.mp3"}, {"title": "Los 10 Secretos de la Riqueza Abundante", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/los-10-secretos-de-la-riqueza-abundante.mp3"}, {"title": "Los 10 Secretos para el exito y la paz interior", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "los 12 cierres mas poderosos de alex dey", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "los 4 acuerdos", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/los-4-acuerdos.mp3"}, {"title": "Los 7 Hábitos de la gente altamente efectiva (S Covey)", "author": "", "type": "audiolibro", "category": "Destacados", "file": "audiolibros/los-7-habitos.mp3"}, {"title": "Los 7 hábitos de las personas altamente efectivas", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/los-7-habitos.mp3"}, {"title": "los 7 pasos para el exito en la vida", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "los chakras (Meditaciones)", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "los cinco idiomas del amor", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/los-cinco-idiomas-del-amor.mp3"}, {"title": "Los hombres son de marte y mujeres venus", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/los-hombres-son-de-marte-y-mujeres-venus.mp3"}, {"title": "Los nuevos profesionales", "author": "Charles king", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Los Protocolos de los Sabios de Sion", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Los secretos de la mente millonaria (T. Harv Eker)", "author": "", "type": "audiolibro", "category": "Destacados", "file": "audiolibros/secretos-mente-millonaria.mp3"}, {"title": "Los Secretos del Nahual Decodificando las Enseñanzas de Don Juan Matus", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/los-secretos-del-nahual-decodificando-las-ensenanzas-de-don.mp3"}, {"title": "Los Secretos para Verse Joven", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "los9 pasos para alcanzar y conquistar tu exito", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Mabel Katz", "author": "El camino mas facil", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "MAC Excelencia", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/mac-excelencia.mp3"}, {"title": "Mariano Osorio", "author": "Reflexiones Vol 1 al 5", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/reflexiones-vol-1-al-5-mariano-osorio.mp3"}, {"title": "Mario Elnerz - Como Convencer e Influir Sobre Las Personas", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Mario Sinisere", "author": "Ser Eficiente y Ser Eficaz", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/ser-eficiente-y-ser-eficaz-mario-sinisere.mp3"}, {"title": "Mark Fisher- El Millonario Instantaneo", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/mark-fisher-el-millonario-instantaneo.mp3"}, {"title": "Mark Twain - El Diario De Adán y Eva", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Marketing", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "marte y venus en el dormitorio John Gray", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/marte-y-venus-en-el-dormitorio-john-gray.mp3"}, {"title": "Martha Debayle", "author": "Cerebro Bajale a tu Ira", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/cerebro-bajale-a-tu-ira-martha-debayle.mp3"}, {"title": "Martin Meadows", "author": "Como construir la autodisciplina", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/como-construir-la-autodisciplina-martin-meadows.mp3"}, {"title": "Matias Di Estefano", "author": "Vivir en el universo", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/vivir-en-la-tierra-matias-di-estefano.mp3"}, {"title": "Meditacion Sanar el Cuerpo con la Mente", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Meditaciones", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Mejorar La Comunicación Con Tu Cuerpo", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/mejorar-la-comunicacion-con-tu-cuerpo.mp3"}, {"title": "Memorias de la Madre María", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Metafisica 4 en 1", "author": "Conny Mendez", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Miguel A E Villani", "author": "Viviendo desde el Corazón", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Mision Exito", "author": "Og Mandino", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/og-mandino-mision-exito.mp3"}, {"title": "Mision.Exito", "author": "Og Mandino 2CDs", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/og-mandino-mision-exito.mp3"}, {"title": "Mitch Albom", "author": "Martes con mi viejo profesor", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/mitch-albom-martes-con-mi-viejo-profesor.mp3"}, {"title": "Napoleon Hill", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/pack-napoleon-hill.mp3"}, {"title": "Nathalie Zammatteo - El Impacto de las emociones en el ADN", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Nazo Nitobe", "author": "Los pilares del honor", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/los-pilares-del-honor-nazo-nitobe.mp3"}, {"title": "Nietzsche", "author": "Humano demasiado Humano", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/humano-demasiado-humano-nietzsche.mp3"}, {"title": "Nirmala", "author": "Eso es Eso", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Octavio Paz", "author": "El laberinto de la soledad", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/octavio-paz-el-laberinto-de-la-soledad.mp3"}, {"title": "Og Mandino - El exito mas grande del Mundo", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Omar Villalobos", "author": "Como Criar Niños Genios", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/doctorado-en-ventas-omar-villalobos.mp3"}, {"title": "Pack Alex Dey", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Pack Annie Besant", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/pack-annie-besant.mp3"}, {"title": "Pack Bernardo Samateas", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/pack-bernardo-samateas.mp3"}, {"title": "Pack Camilo Cruz", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Pack Cesar Lozano", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Pack Deepack Chopra", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Pack Emprendedores", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Pack Jhon C Maxwell", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/pack-jhon-c-maxwell.mp3"}, {"title": "Pack Jorge Buckay", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Pack Kalil Gibran", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/pack-kalil-gibran.mp3"}, {"title": "Pack Louise L Hay", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Pack Miguel Angel Cornejo", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Pack Napoleon Hill", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/pack-napoleon-hill.mp3"}, {"title": "Pack Neville Goddard", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Pack Og Mandino", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/pack-og-mandino.mp3"}, {"title": "Pack Osho", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "PACK PARA LEER", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Pack Paulo Coelho", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Pack Robert Kiyosaki", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/pack-robert-kiyosaki.mp3"}, {"title": "Pack Saint German", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Pack Walter Riso", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Padre Rico Padre Pobre (R Kiyosaki)", "author": "Robert Kiyosaki", "type": "audiolibro", "category": "Destacados", "file": "audiolibros/padre-rico-padre-pobre.mp3"}, {"title": "Paul Aster", "author": "La Noche Del Oráculo", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/la-noche-del-oraculo-paul-aster.mp3"}, {"title": "Paulo Cifuentes", "author": "Los 7 secretos", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/los-7-secretos-paulo-cifuentes.mp3"}, {"title": "Pedro Engel", "author": "Ancestrología", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Pensar Bien Sentirse Bien – Walter Riso", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Piense y hágase Rico (N Gill)", "author": "", "type": "audiolibro", "category": "Destacados", "file": "audiolibros/piense-y-hagase-rico.mp3"}, {"title": "Pon el Cielo a Trabajar", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/pon-el-cielo-a-trabajar.mp3"}, {"title": "Por favor se feliz", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Porque Los Hombres Aman a las Cabronas", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/porque-los-hombres-aman-a-las-cabronas.mp3"}, {"title": "Prosperidad - Zonas Magicas", "author": "Wayne Dyer", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Psicologia del exito", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/psicologia-del-exito-mario-luna.mp3"}, {"title": "Ramon Campayo", "author": "Desarrolla Una Mente Prodigiosa", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/ramon-campayo-desarrolla-una-mente-prodigiosa.mp3"}, {"title": "Rhonda Byrne", "author": "La Magia", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/la-magia-rhonda-byrne.mp3"}, {"title": "Richard Bat", "author": "Juan Salvador Gaviota", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Rick Joyner", "author": "El llamado de Dios", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Robert Fisher - El Caballero de la Armadura Oxidada", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/el-caballero-de-la-armadura-oxidada.mp3"}, {"title": "Robert Fisher - El regreso del caballero de la armadura oxidada", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/el-caballero-de-la-armadura-oxidada.mp3"}, {"title": "Robert Greene", "author": "Las 48 Leyes del Poder", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/las-48-leyes-del-poder-robert-greene.mp3"}, {"title": "Rusell H Conwell", "author": "Acres De Diamanes", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/acres-de-diamanes-rusell-h-conwell.mp3"}, {"title": "Sanacion del Ego Sentimientos de Miedo y Ansiedad", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/sanacion-del-ego-sentimientos-de-miedo-y-ansiedad.mp3"}, {"title": "Spencer Johnson - Quién se ha llevado mi queso", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Su primer año en el network marketing", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Subliminales", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Superación Personal", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Tus zonas erroneas ( Wayne Dyer)", "author": "", "type": "audiolibro", "category": "Destacados", "file": "audiolibros/zonas-erroneas.mp3"}, {"title": "Ug", "author": "La Mente, un Mito", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/la-mente-un-mito-ug.mp3"}, {"title": "Usted puede sanar su vida", "author": "Louise L. Hay", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/usted-puede-sanar-su-vida-louise-l-hay.mp3"}, {"title": "Vendedores perros", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/vendedores-perros.mp3"}, {"title": "Vendele a la mente no a la gente", "author": "", "type": "audiolibro", "category": "Desarrollo personal", "file": "audiolibros/vendele-a-la-mente-no-a-la-gente.mp3"}, {"title": "Vendes o vendes", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Walter Riso", "author": "Enamorate de Ti", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Wayne Dyer", "author": "", "type": "audiolibro", "category": "Desarrollo personal"}, {"title": "Agujeros negros y tiempo curvo", "author": "Kip S. Thorne", "type": "libro", "category": "Ciencia y divulgación", "file": "libros/agujeros-negros-y-tiempo-curvo-kip-s-thorne.epub"}, {"title": "Álgebra", "author": "Aurelio Baldor", "type": "libro", "category": "Estudio", "file": "libros/baldor-algebra.pdf"}, {"title": "Antes del big bang", "author": "Martin Bojowald", "type": "libro", "category": "Ciencia y divulgación", "file": "libros/antes-del-big-bang-martin-bojowald.epub"}, {"title": "Arrugas en el tiempo", "author": "George Smoot", "type": "libro", "category": "Ciencia y divulgación", "file": "libros/arrugas-en-el-tiempo-george-smoot.epub"}, {"title": "Asi de simple", "author": "John Gribbin", "type": "libro", "category": "Ciencia y divulgación", "file": "libros/asi-de-simple-john-gribbin.epub"}, {"title": "Bohr El atomo cuantico", "author": "Jaume Navarro", "type": "libro", "category": "Ciencia y divulgación", "file": "libros/bohr-el-atomo-cuantico-jaume-navarro.epub"}, {"title": "Breves respuestas a las grandes preguntas", "author": "Stephen Hawking", "type": "libro", "category": "Ciencia y divulgación", "file": "libros/breves-respuestas-a-las-grandes-preguntas-stephen-hawking.epub"}, {"title": "Brian Greene", "author": "La Realidad Oculta", "type": "libro", "category": "Ciencia y divulgación", "file": "libros/brian-greene-la-realidad-oculta.epub"}, {"title": "Cálculo Diferencial e Integral", "author": "W.A. Granville", "type": "libro", "category": "Estudio", "file": "libros/granville-calculo.pdf"}, {"title": "Caos", "author": "James Gleick", "type": "libro", "category": "Ciencia y divulgación", "file": "libros/caos-james-gleick.epub"}, {"title": "Carroll-Sean-La-Particula-Al-Final-Del-Universo.pdf-·-versión-1", "author": "", "type": "libro", "category": "Ciencia y divulgación", "file": "libros/carroll-sean-la-particula-al-final-del-universo-pdf-version-1.epub"}, {"title": "Ciclos del tiempo", "author": "Roger Penrose", "type": "libro", "category": "Ciencia y divulgación", "file": "libros/ciclos-del-tiempo-roger-penrose.epub"}, {"title": "Cixin, Liu - [Trilogia de los Tres Cuerpos 01] El problema de los Tres Cuerpos [31477] (r1.1)", "author": "", "type": "libro", "category": "Ciencia y divulgación", "file": "libros/cixin-liu-trilogia-de-los-tres-cuerpos-01-el-problema-de-los-tres-cuer.epub"}, {"title": "Cosmos", "author": "Carl-Sagan", "type": "libro", "category": "Ciencia y divulgación", "file": "libros/cosmos-carl-sagan.epub"}, {"title": "El boson de Higgs", "author": "Alberto Casas", "type": "libro", "category": "Ciencia y divulgación", "file": "libros/el-boson-de-higgs-alberto-casas.epub"}, {"title": "El Camino a la Realidad- Roger Penrose", "author": "", "type": "libro", "category": "Ciencia y divulgación", "file": "libros/el-camino-a-la-realidad-roger-penrose.epub"}, {"title": "El libro de Desarrollo", "author": "", "type": "libro", "category": "Estudio", "file": "libros/el-libro-de-desarrollo.pdf"}, {"title": "El libro de los universos", "author": "John D Barrow", "type": "libro", "category": "Ciencia y divulgación", "file": "libros/el-libro-de-los-universos-john-d-barrow.epub"}, {"title": "El paisaje cosmico", "author": "Leonard Susskind", "type": "libro", "category": "Ciencia y divulgación", "file": "libros/el-paisaje-cosmico-leonard-susskind.epub"}, {"title": "El secreto del universo y otros ensayos cientificos", "author": "Isaac Asimov", "type": "libro", "category": "Ciencia y divulgación", "file": "libros/el-secreto-del-universo-y-otros-ensayos-cientificos-isaac-asimov.epub"}, {"title": "El sueno de una teoria final", "author": "Steven Weinberg", "type": "libro", "category": "Ciencia y divulgación", "file": "libros/el-sueno-de-una-teoria-final-steven-weinberg.epub"}, {"title": "El universo cuantico", "author": "Brian Cox", "type": "libro", "category": "Ciencia y divulgación", "file": "libros/el-universo-cuantico-brian-cox.epub"}, {"title": "El universo elegante", "author": "Brian Greene", "type": "libro", "category": "Ciencia y divulgación", "file": "libros/el-universo-elegante-brian-greene.epub"}, {"title": "El-mundo-y-sus-demonios", "author": "Carl-Sagan", "type": "libro", "category": "Ciencia y divulgación", "file": "libros/el-mundo-y-sus-demonios-carl-sagan.epub"}, {"title": "En busca de SUSY", "author": "John Gribbin", "type": "libro", "category": "Ciencia y divulgación", "file": "libros/en-busca-de-susy-john-gribbin-1.epub"}, {"title": "En busca del gato de Schrodinger", "author": "John Gribbin", "type": "libro", "category": "Ciencia y divulgación", "file": "libros/en-busca-del-gato-de-schrodinger-john-gribbin.epub"}, {"title": "Entrelazamiento", "author": "Amir D Aczel", "type": "libro", "category": "Ciencia y divulgación", "file": "libros/entrelazamiento-amir-d-aczel.epub"}, {"title": "epdf.pub el-cerebro-de-broca", "author": "", "type": "libro", "category": "Ciencia y divulgación", "file": "libros/epdf-pub-el-cerebro-de-broca.epub"}, {"title": "Feynman La electrodinamica cuantica", "author": "Miguel Angel Sabadell", "type": "libro", "category": "Ciencia y divulgación", "file": "libros/feynman-la-electrodinamica-cuantica-miguel-angel-sabadell.epub"}, {"title": "Física 2 de Resnick, Krane y Halliday 4ta versión (ampliada)", "author": "", "type": "libro", "category": "Estudio"}, {"title": "Fisica Vol 1 -Resnick, Halliday y Krane 4ta Edicion", "author": "Resnick, Halliday y Krane", "type": "libro", "category": "Estudio", "file": "libros/resnick-fisica.pdf"}, {"title": "Geometría Analitica- Charles Lehmann", "author": "", "type": "libro", "category": "Estudio", "file": "libros/lehmann-geometria-analitica.pdf"}, {"title": "Geometría y Trigonometría", "author": "Aurelio Baldor", "type": "libro", "category": "Estudio", "file": "libros/baldor-geometria-trigonometria.pdf"}, {"title": "Historia de la ciencia 15432001", "author": "John Gribbin", "type": "libro", "category": "Ciencia y divulgación", "file": "libros/historia-de-la-ciencia-15432001-john-gribbin.epub"}, {"title": "Introduccion a la ciencia", "author": "John Gribbin", "type": "libro", "category": "Ciencia y divulgación", "file": "libros/introduccion-a-la-ciencia-john-gribbin.epub"}, {"title": "La creacion del universo", "author": "George Gamow", "type": "libro", "category": "Ciencia y divulgación", "file": "libros/la-creacion-del-universo-george-gamow.epub"}, {"title": "La fisica del futuro", "author": "Michio Kaku", "type": "libro", "category": "Ciencia y divulgación", "file": "libros/la-fisica-del-futuro-michio-kaku.epub"}, {"title": "La nueva mente del emperador", "author": "Roger Penrose", "type": "libro", "category": "Ciencia y divulgación", "file": "libros/la-nueva-mente-del-emperador-roger-penrose.epub"}, {"title": "La vida privada de las estrellas", "author": "Pedro GomezEsteban Gonzalez", "type": "libro", "category": "Ciencia y divulgación", "file": "libros/la-vida-privada-de-las-estrellas-pedro-gomezesteban-gonzalez.epub"}, {"title": "Las constantes de la naturaleza", "author": "John D Barrow", "type": "libro", "category": "Ciencia y divulgación", "file": "libros/las-constantes-de-la-naturaleza-john-d-barrow.epub"}, {"title": "Lo grande, lo pequeno y la mente humana", "author": "Roger Penrose", "type": "libro", "category": "Ciencia y divulgación", "file": "libros/lo-grande-lo-pequeno-y-la-mente-humana-roger-penrose.epub"}, {"title": "Los tres primeros minutos del universo", "author": "Steven Weinberg", "type": "libro", "category": "Ciencia y divulgación", "file": "libros/los-tres-primeros-minutos-del-universo-steven-weinberg.epub"}, {"title": "Los ultimos tres minutos", "author": "Paul Davies", "type": "libro", "category": "Ciencia y divulgación", "file": "libros/los-ultimos-tres-minutos-paul-davies.epub"}, {"title": "Particulas elementales", "author": "Gerard t Hooft", "type": "libro", "category": "Ciencia y divulgación", "file": "libros/particulas-elementales-gerard-t-hooft.epub"}, {"title": "Por amor a la fisica", "author": "Walter Lewin", "type": "libro", "category": "Ciencia y divulgación", "file": "libros/por-amor-a-la-fisica-walter-lewin.epub"}, {"title": "Por que Emc", "author": "Brian Cox", "type": "libro", "category": "Ciencia y divulgación", "file": "libros/por-que-emc-brian-cox.epub"}, {"title": "Solos en el universo", "author": "John Gribbin", "type": "libro", "category": "Ciencia y divulgación", "file": "libros/solos-en-el-universo-john-gribbin.epub"}, {"title": "Somos polvo de estrellas", "author": "Jose Maza", "type": "libro", "category": "Ciencia y divulgación", "file": "libros/somos-polvo-de-estrellas-jose-maza.epub"}, {"title": "Teorias del todo", "author": "John D Barrow", "type": "libro", "category": "Ciencia y divulgación", "file": "libros/teorias-del-todo-john-d-barrow.epub"}, {"title": "Un Universo de la Nada", "author": "Lawrence M. Krauss", "type": "libro", "category": "Ciencia y divulgación", "file": "libros/un-universo-de-la-nada-lawrence-m-krauss.epub"}, {"title": "Un-punto-azul-palido", "author": "Carl-Sagan", "type": "libro", "category": "Ciencia y divulgación", "file": "libros/un-punto-azul-palido-carl-sagan.epub"}, {"title": "Universos ocultos", "author": "Lisa Randall", "type": "libro", "category": "Ciencia y divulgación", "file": "libros/universos-ocultos-lisa-randall.epub"}, {"title": "21 Leyes Absolutamente Inquebrantables Del Dinero Brian Tracy", "author": "", "type": "audiolibro", "category": "Disponibles", "file": "audiolibros/21-leyes-absolutamente-inquebrantables-del-dinero-brian-tracy.mp3"}, {"title": "Como Convencer E Influir Sobre Las Personas Mario Elnerz", "author": "", "type": "audiolibro", "category": "Disponibles", "file": "audiolibros/como-convencer-e-influir-sobre-las-personas-mario-elnerz.mp3"}, {"title": "Como Desarrollar El Poder De La Mente Eldon Taylor", "author": "", "type": "audiolibro", "category": "Disponibles", "file": "audiolibros/como-desarrollar-el-poder-de-la-mente-eldon-taylor.mp3"}, {"title": "Diez Tecnicas Para Hablar En Publico Jurgen Klaric", "author": "", "type": "audiolibro", "category": "Disponibles", "file": "audiolibros/diez-tecnicas-para-hablar-en-publico-jurgen-klaric.mp3"}, {"title": "El Diario De Adan Y Eva Mark Twain", "author": "", "type": "audiolibro", "category": "Disponibles", "file": "audiolibros/el-diario-de-adan-y-eva-mark-twain.mp3"}, {"title": "El Exito Mas Grande Del Mundo Og Mandino", "author": "", "type": "audiolibro", "category": "Disponibles", "file": "audiolibros/el-exito-mas-grande-del-mundo-og-mandino.mp3"}, {"title": "La Educacion En La Nueva Era Alice Bailey", "author": "", "type": "audiolibro", "category": "Disponibles", "file": "audiolibros/la-educacion-en-la-nueva-era-alice-bailey.mp3"}, {"title": "Monje Que Vendio Su Ferrari", "author": "", "type": "audiolibro", "category": "Disponibles", "file": "audiolibros/monje-que-vendio-su-ferrari.mp3"}, {"title": "Pnl Dime Como Hablas Y Te Dire Quien Eres Guilermo Villa Rios", "author": "", "type": "audiolibro", "category": "Disponibles", "file": "audiolibros/pnl-dime-como-hablas-y-te-dire-quien-eres-guilermo-villa-rios.mp3"}, {"title": "Porque Nos Duele Tanto Perder Martha Debayle", "author": "", "type": "audiolibro", "category": "Disponibles", "file": "audiolibros/porque-nos-duele-tanto-perder-martha-debayle.mp3"}, {"title": "Quien Se Ha Llevado Mi Queso Spencer Johnson", "author": "", "type": "audiolibro", "category": "Disponibles", "file": "audiolibros/quien-se-ha-llevado-mi-queso-spencer-johnson.mp3"}, {"title": "Tao Te King Lao Tse", "author": "", "type": "audiolibro", "category": "Disponibles", "file": "audiolibros/tao-te-king-lao-tse.mp3"}, {"title": "Zonas Magicas Wayne Dyer Prosperidad", "author": "", "type": "audiolibro", "category": "Disponibles", "file": "audiolibros/zonas-magicas-wayne-dyer-prosperidad.mp3"}, {"title": "Resnick Fisica 2", "author": "", "type": "libro", "category": "Disponibles", "file": "libros/resnick-fisica-2.pdf"}];
+
+</script>
+<script>
+// Biblioteca StreamVault — interfaz local (sin contenido comercial).
+// La validación real de cuentas y la entrega de archivos requieren backend (ver README).
+(function(){
+"use strict";
+const cfg = window.SV_CONFIG || {};
+const $ = id => document.getElementById(id);
+const catalog = window.SV_CATALOG || [];
+let session = JSON.parse(sessionStorage.getItem("sv_session") || "null");
+let current = null, trialTimer = null;
+
+function saveSession(){ sessionStorage.setItem("sv_session", JSON.stringify(session)); }
+function norm(s){ return (s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,""); }
+async function sha256(text){
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,"0")).join("");
+}
+
+async function login(email, password){
+  if (!cfg.backendUrl) throw new Error("Falta pegar la URL de tu Worker en API_BASE (arriba del archivo).");
+  const r = await fetch(cfg.backendUrl.replace(/\/$/,"") + "/login", {
+    method:"POST", headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({email, password})});
+  const data = await r.json().catch(()=>({}));
+  if (!r.ok) throw new Error(data.error || "Correo o contraseña incorrectos.");
+  return data; // {token, role:"master", expiresAt}
+}
+
+async function startTrial(){
+  if (cfg.backendUrl){
+    try{
+      const r = await fetch(cfg.backendUrl.replace(/\/$/,"") + "/trial", {method:"POST"});
+      const data = await r.json().catch(()=>({}));
+      if (!r.ok) throw new Error(data.error || "No se pudo iniciar la prueba.");
+      session = data; saveSession(); enter(); return;
+    }catch(err){ $("loginError").textContent = err.message; return; }
+  }
+  session = {role:"trial", expiresAt: Date.now()+15*60*1000}; saveSession(); enter();
+}
+function checkExpiry(){
+  if (session && session.expiresAt && Date.now() > session.expiresAt){
+    session = null; sessionStorage.removeItem("sv_session");
+    showLogin("Tu prueba de 15 minutos terminó.");
+  }
+}
+function badgeText(){
+  if (!session) return "";
+  if (session.role==="master") return "Cuenta maestra · permanente";
+  const left = Math.max(0, Math.ceil((session.expiresAt-Date.now())/1000));
+  return "Prueba · " + Math.floor(left/60) + ":" + String(left%60).padStart(2,"0") + " · sin descarga";
+}
+function showLogin(msg){
+  $("appView").classList.add("hidden"); $("loginView").classList.remove("hidden");
+  if (msg) $("loginError").textContent = msg;
+}
+function enter(){
+  checkExpiry(); if (!session) return;
+  $("loginView").classList.add("hidden"); $("appView").classList.remove("hidden");
+  $("sessionBadge").textContent = badgeText();
+  clearInterval(trialTimer);
+  if (session.role==="trial") trialTimer = setInterval(()=>{ checkExpiry(); $("sessionBadge").textContent=badgeText(); },1000);
+  render();
+}
+
+const cats = [...new Set(catalog.map(i=>i.category))].sort();
+cats.forEach(c=>{ const o=document.createElement("option"); o.value=c; o.textContent=c; $("catFilter").appendChild(o); });
+const books = catalog.filter(i=>i.type==="libro").length;
+$("counts").textContent = books + " libros · " + (catalog.length-books) + " audiolibros · " + catalog.length + " títulos";
+
+function render(){
+  const q = norm($("search").value), t = $("typeFilter").value, c = $("catFilter").value;
+  const list = catalog.filter(i => (!t||i.type===t) && (!c||i.category===c) &&
+    (!q || norm(i.title).includes(q) || norm(i.author).includes(q)));
+  $("grid").innerHTML = "";
+  list.slice(0,300).forEach(item=>{
+    const b=document.createElement("button");
+    b.className="card"+(item.type==="audiolibro"?" audio":"");
+    b.innerHTML='<span class="spine"></span><h3></h3><p class="author"></p><p class="meta"></p>';
+    b.querySelector("h3").textContent=item.title;
+    b.querySelector(".author").textContent=item.author||"";
+    b.querySelector(".meta").textContent=(item.type==="libro"?"Libro":"Audiolibro")+" · "+item.category;
+    b.onclick=()=>openViewer(item);
+    $("grid").appendChild(b);
+  });
+  $("empty").classList.toggle("hidden", list.length>0);
+}
+["search","typeFilter","catFilter"].forEach(id=>$(id).addEventListener("input",render));
+
+let objectUrls = [];
+function fileKey(item){ return item.file || item.clave || ""; }
+async function fetchFile(path){
+  const r = await fetch(cfg.backendUrl.replace(/\/$/,"") + path, {
+    headers: { "Authorization": "Bearer " + (session.token || "") }});
+  if (!r.ok){
+    const data = await r.json().catch(()=>({}));
+    throw new Error(data.error || ("Error " + r.status + " al pedir el archivo."));
+  }
+  return r.blob();
+}
+
+// ===== Lector EPUB en el navegador (hojas originales, sin descargar) =====
+// Descarga el .epub desde /archivo con Authorization, lo descomprime como ZIP
+// en JS (DecompressionStream deflate-raw), lee container.xml -> OPF -> spine
+// y muestra cada capítulo en un iframe con su HTML/CSS/imágenes originales
+// servidos como blob URLs. Sin dependencias externas.
+let epub = null; // {entries:Map, chapters:[{path,title}], index, urls:Map, cache:Map}
+
+function epubCleanup(){
+  if (epub){ epub.urls.forEach(u=>URL.revokeObjectURL(u)); epub=null; }
+  $("epubNav").classList.add("hidden"); $("epubCount").classList.add("hidden");
+}
+function epubDir(path){ const i=path.lastIndexOf("/"); return i<0?"":path.slice(0,i+1); }
+function epubResolve(baseDir, href){
+  href=(href||"").split("#")[0].split("?")[0];
+  try{ href=decodeURIComponent(href); }catch(e){}
+  if (!href) return "";
+  const parts=(href.startsWith("/")?href.slice(1):baseDir+href).split("/");
+  const out=[];
+  for (const part of parts){
+    if (part===""||part===".") continue;
+    if (part==="..") out.pop(); else out.push(part);
+  }
+  return out.join("/");
+}
+const EPUB_MIME={jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",gif:"image/gif",webp:"image/webp",svg:"image/svg+xml",css:"text/css",html:"text/html",htm:"text/html",xhtml:"application/xhtml+xml",xml:"application/xml",opf:"application/oebps-package+xml",ncx:"application/x-dtbncx+xml",ttf:"font/ttf",otf:"font/otf",woff:"font/woff",woff2:"font/woff2",mp3:"audio/mpeg",mp4:"video/mp4",js:"text/javascript",json:"application/json",txt:"text/plain"};
+function epubMime(path){ return EPUB_MIME[(path.split(".").pop()||"").toLowerCase()]||"application/octet-stream"; }
+
+// --- ZIP mínimo: directorio central + extracción perezosa por entrada ---
+function epubParseZip(buf){
+  const dv=new DataView(buf), u8=new Uint8Array(buf);
+  let eocd=-1;
+  for (let i=buf.byteLength-22;i>=Math.max(0,buf.byteLength-22-65536);i--){
+    if (dv.getUint32(i,true)===0x06054b50){ eocd=i; break; }
+  }
+  if (eocd<0) throw new Error("El archivo no es un EPUB/ZIP válido.");
+  const count=dv.getUint16(eocd+10,true);
+  let off=dv.getUint32(eocd+16,true);
+  const entries=new Map(), dec=new TextDecoder("utf-8");
+  for (let n=0;n<count;n++){
+    if (dv.getUint32(off,true)!==0x02014b50) break;
+    const method=dv.getUint16(off+10,true);
+    const compSize=dv.getUint32(off+20,true);
+    const nameLen=dv.getUint16(off+28,true), extraLen=dv.getUint16(off+30,true), commentLen=dv.getUint16(off+32,true);
+    const localOff=dv.getUint32(off+42,true);
+    const name=dec.decode(u8.subarray(off+46,off+46+nameLen)).replace(/\\/g,"/");
+    entries.set(name,{method,compSize,localOff});
+    off+=46+nameLen+extraLen+commentLen;
+  }
+  return {buf,dv,u8,entries};
+}
+async function epubExtract(zip,name){
+  const e=zip.entries.get(name);
+  if (!e) return null;
+  if (zip.dv.getUint32(e.localOff,true)!==0x04034b50) throw new Error("EPUB dañado: entrada ilegible.");
+  const nameLen=zip.dv.getUint16(e.localOff+26,true), extraLen=zip.dv.getUint16(e.localOff+28,true);
+  const start=e.localOff+30+nameLen+extraLen;
+  const comp=zip.u8.subarray(start,start+e.compSize);
+  if (e.method===0) return comp.slice().buffer;
+  if (e.method===8){
+    if (typeof DecompressionStream==="undefined")
+      throw new Error("Este navegador no puede descomprimir EPUB. Prueba en Chrome actualizado.");
+    const stream=new Blob([comp]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+    return await new Response(stream).arrayBuffer();
+  }
+  throw new Error("EPUB con compresión no soportada (método "+e.method+").");
+}
+async function epubText(zip,name){
+  const ab=await epubExtract(zip,name);
+  if (!ab) return null;
+  return new TextDecoder("utf-8").decode(ab);
+}
+async function epubBlobUrl(path){
+  if (epub.urls.has(path)) return epub.urls.get(path);
+  let blob;
+  if (/\.css$/i.test(path)){
+    // CSS original, reescribiendo url(...) internos a blob URLs (fuentes/imágenes).
+    let css=await epubText(epub.zip,path);
+    if (css==null) return "";
+    const dir=epubDir(path), refs=[...css.matchAll(/url\(\s*(['"]?)([^'")]+)\1\s*\)/gi)];
+    for (const m of refs){
+      const ref=m[2].trim();
+      if (/^(data:|https?:|#)/i.test(ref)) continue;
+      const target=epubResolve(dir,ref);
+      if (epub.zip.entries.has(target)){
+        const u=await epubBlobUrl(target);
+        css=css.split(m[0]).join('url("'+u+'")');
+      }
+    }
+    blob=new Blob([css],{type:"text/css"});
+  } else {
+    const ab=await epubExtract(epub.zip,path);
+    if (!ab) return "";
+    blob=new Blob([ab],{type:epubMime(path)});
+  }
+  const url=URL.createObjectURL(blob);
+  epub.urls.set(path,url);
+  return url;
+}
+
+async function epubOpen(blob){
+  const zip=epubParseZip(await blob.arrayBuffer());
+  const container=await epubText(zip,"META-INF/container.xml");
+  if (!container) throw new Error("EPUB sin META-INF/container.xml.");
+  const cdoc=new DOMParser().parseFromString(container,"application/xml");
+  const rootfile=cdoc.querySelector("rootfile");
+  const opfPath=rootfile&&rootfile.getAttribute("full-path");
+  if (!opfPath) throw new Error("EPUB sin archivo OPF.");
+  const opfText=await epubText(zip,opfPath);
+  if (!opfText) throw new Error("No se encontró el OPF del EPUB.");
+  const odoc=new DOMParser().parseFromString(opfText,"application/xml");
+  const opfDir=epubDir(opfPath), manifest=new Map();
+  odoc.querySelectorAll("manifest > item").forEach(it=>{
+    manifest.set(it.getAttribute("id"),{
+      path:epubResolve(opfDir,it.getAttribute("href")||""),
+      type:it.getAttribute("media-type")||""});
+  });
+  const chapters=[];
+  odoc.querySelectorAll("spine > itemref").forEach(ref=>{
+    const item=manifest.get(ref.getAttribute("idref"));
+    if (item && zip.entries.has(item.path)) chapters.push({path:item.path,title:""});
+  });
+  if (!chapters.length) throw new Error("El EPUB no tiene capítulos en su orden de lectura (spine).");
+  epub={zip,chapters,index:0,urls:new Map()};
+  const sel=$("epubChapter"); sel.innerHTML="";
+  chapters.forEach((ch,i)=>{
+    const o=document.createElement("option");
+    o.value=i; o.textContent="Capítulo "+(i+1);
+    sel.appendChild(o);
+  });
+  $("epubNav").classList.remove("hidden"); $("epubCount").classList.remove("hidden");
+  $("readerPage").style.transform="none";
+  await epubShow(0);
+}
+
+async function epubShow(i,anchor){
+  if (!epub) return;
+  i=Math.min(epub.chapters.length-1,Math.max(0,i));
+  epub.index=i;
+  const ch=epub.chapters[i], note=$("viewerNote");
+  note.textContent="Abriendo capítulo "+(i+1)+" de "+epub.chapters.length+"…";
+  const html=await epubText(epub.zip,ch.path);
+  if (html==null){ note.textContent="No se pudo leer este capítulo."; return; }
+  const doc=new DOMParser().parseFromString(html,"text/html");
+  const dir=epubDir(ch.path);
+  doc.querySelectorAll("script").forEach(el=>el.remove());
+  // Recursos originales -> blob URLs
+  const jobs=[];
+  const rewrite=(el,attr)=>{
+    const v=el.getAttribute(attr);
+    if (!v || /^(data:|https?:|blob:|#)/i.test(v)) return;
+    const target=epubResolve(dir,v);
+    if (epub.zip.entries.has(target))
+      jobs.push(epubBlobUrl(target).then(u=>{ if(u) el.setAttribute(attr,u); }));
+  };
+  doc.querySelectorAll("img[src],source[src],video[src],audio[src],track[src]").forEach(el=>rewrite(el,"src"));
+  doc.querySelectorAll("video[poster]").forEach(el=>rewrite(el,"poster"));
+  doc.querySelectorAll("link[href]").forEach(el=>rewrite(el,"href"));
+  doc.querySelectorAll("image").forEach(el=>{
+    rewrite(el,"href"); rewrite(el,"xlink:href");
+  });
+  // Enlaces internos entre capítulos
+  doc.querySelectorAll("a[href]").forEach(a=>{
+    const v=a.getAttribute("href")||"";
+    if (/^https?:/i.test(v)){ a.setAttribute("target","_blank"); a.setAttribute("rel","noopener"); return; }
+    if (v.startsWith("#")) return;
+    const frag=v.includes("#")?v.split("#").slice(1).join("#"):"";
+    a.setAttribute("data-epub-target",epubResolve(dir,v));
+    if (frag) a.setAttribute("data-epub-anchor",frag);
+    a.setAttribute("href","#");
+  });
+  await Promise.all(jobs);
+  // Título real del capítulo para el selector
+  const t=(doc.querySelector("title")||{}).textContent||(doc.querySelector("h1,h2")||{}).textContent||"";
+  if (t.trim()){
+    ch.title=t.trim().replace(/\s+/g," ").slice(0,60);
+    $("epubChapter").options[i].textContent=(i+1)+". "+ch.title;
+  }
+  // Base legible sin tocar el diseño original del libro
+  const style=doc.createElement("style");
+  style.textContent="html{background:#fff}body{margin:0;padding:18px 16px 32px}img,svg{max-width:100%;height:auto}";
+  (doc.head||doc.documentElement).appendChild(style);
+  $("readerPage").innerHTML='<iframe id="epubFrame" title="Libro"></iframe>';
+  const frame=$("epubFrame");
+  frame.onload=()=>{
+    try{
+      const fd=frame.contentDocument;
+      applyEpubZoom();
+      fd.addEventListener("click",ev=>{
+        const a=ev.target.closest&&ev.target.closest("a[data-epub-target]");
+        if (!a) return;
+        ev.preventDefault();
+        const idx=epub.chapters.findIndex(c=>c.path===a.getAttribute("data-epub-target"));
+        if (idx>=0) epubShow(idx,a.getAttribute("data-epub-anchor")||"");
+      });
+      if (anchor){
+        const el=fd.getElementById(anchor)||fd.querySelector('[name="'+CSS.escape(anchor)+'"]');
+        if (el) el.scrollIntoView();
+      }
+    }catch(e){}
+  };
+  frame.srcdoc="<!doctype html>\n"+doc.documentElement.outerHTML;
+  $("epubChapter").value=String(i);
+  $("epubPrev").disabled=i<=0;
+  $("epubNext").disabled=i>=epub.chapters.length-1;
+  $("epubCount").textContent="Capítulo "+(i+1)+" de "+epub.chapters.length;
+  note.textContent="";
+}
+function applyEpubZoom(){
+  const frame=$("epubFrame");
+  if (!frame||!frame.contentDocument) return;
+  const v=+$("zoomRange").value||85;
+  try{ frame.contentDocument.documentElement.style.fontSize=(16*v/85)+"px"; }catch(e){}
+}
+$("epubPrev").onclick=()=>epubShow(epub?epub.index-1:0);
+$("epubNext").onclick=()=>epubShow(epub?epub.index+1:0);
+$("epubChapter").onchange=e=>epubShow(+e.target.value);
+
+async function loadContent(item){
+  const key = fileKey(item);
+  const note = $("viewerNote");
+  objectUrls.forEach(u=>URL.revokeObjectURL(u)); objectUrls = [];
+  epubCleanup();
+  $("audio").removeAttribute("src"); $("audio").load();
+  if (!cfg.backendUrl){ note.textContent = "Falta pegar la URL de tu Worker en API_BASE."; return; }
+  if (!key){ note.textContent = "Este título aún no tiene clave de archivo (campo \"file\" en el catálogo)."; return; }
+  note.textContent = "Cargando desde tu servidor privado…";
+  try{
+    const blob = await fetchFile("/archivo/" + key.split("/").map(encodeURIComponent).join("/"));
+    const url = URL.createObjectURL(blob); objectUrls.push(url);
+    if (item.type === "audiolibro"){
+      $("audio").src = url;
+      note.textContent = "";
+    } else if (/\.pdf$/i.test(key)){
+      $("readerPage").innerHTML = '<iframe title="Libro"></iframe>';
+      $("readerPage").querySelector("iframe").src = url;
+      note.textContent = "";
+    } else if (/\.(jpg|jpeg|png|webp)$/i.test(key)){
+      $("readerPage").innerHTML = '<img alt="Página del libro">';
+      $("readerPage").querySelector("img").src = url;
+      note.textContent = "";
+    } else if (/\.(txt|html?)$/i.test(key)){
+      const text = await blob.text();
+      $("readerPage").innerHTML = "<pre></pre>";
+      $("readerPage").querySelector("pre").textContent = text;
+      note.textContent = "";
+    } else if (/\.epub$/i.test(key)){
+      // EPUB: lector dentro de la página con las hojas originales.
+      URL.revokeObjectURL(url); objectUrls = objectUrls.filter(u=>u!==url);
+      await epubOpen(blob);
+    } else {
+      $("readerPage").innerHTML = '<p class="page-note">Este formato no se abre directo en el navegador. ' +
+        'Con tu cuenta maestra puedes descargarlo con el botón de abajo.</p>';
+      note.textContent = "";
+    }
+  }catch(err){ note.textContent = err.message; }
+}
+
+function openViewer(item){
+  current=item;
+  $("viewerType").textContent = item.type==="libro" ? "Libro" : "Audiolibro";
+  $("viewerTitle").textContent = item.title;
+  $("viewerAuthor").textContent = item.author || "";
+  $("readerPane").classList.toggle("hidden", item.type!=="libro");
+  $("playerPane").classList.toggle("hidden", item.type!=="audiolibro");
+  const dl=$("downloadBtn");
+  if (session.role==="trial"){ dl.disabled=true; dl.textContent="Descarga no incluida en la prueba"; }
+  else { dl.disabled=false; dl.textContent="Descargar mi archivo"; }
+  $("viewer").classList.remove("hidden");
+  loadContent(item);
+}
+$("closeViewer").onclick=()=>{ $("viewer").classList.add("hidden"); $("audio").pause(); epubCleanup(); };
+$("downloadBtn").onclick=async ()=>{
+  if (!current || session.role==="trial") return;
+  const key = fileKey(current);
+  if (!cfg.backendUrl){ $("viewerNote").textContent="Falta pegar la URL de tu Worker en API_BASE."; return; }
+  if (!key){ $("viewerNote").textContent="Este título aún no tiene clave de archivo."; return; }
+  try{
+    $("viewerNote").textContent = "Preparando descarga…";
+    const blob = await fetchFile("/descargar/" + key.split("/").map(encodeURIComponent).join("/"));
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = key.split("/").pop() || "archivo";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url), 4000);
+    $("viewerNote").textContent = "";
+  }catch(err){ $("viewerNote").textContent = err.message; }
+};
+
+// Zoom del lector 50%–200%
+function setZoom(v){ v=Math.min(200,Math.max(50,v)); $("zoomRange").value=v; $("zoomLabel").textContent=v+"%";
+  if (epub){ $("readerPage").style.transform="none"; applyEpubZoom(); }
+  else $("readerPage").style.transform="scale("+(v/100)+")"; }
+$("zoomRange").oninput=e=>setZoom(+e.target.value);
+$("zoomIn").onclick=()=>setZoom(+$("zoomRange").value+10);
+$("zoomOut").onclick=()=>setZoom(+$("zoomRange").value-10);
+
+// Reproductor ±10 s, velocidad, Media Session (segundo plano)
+const audio=$("audio");
+function fmt(s){ if(!isFinite(s)) return "0:00"; s=Math.floor(s); return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); }
+$("playBtn").onclick=()=> audio.paused ? audio.play() : audio.pause();
+audio.onplay=()=>{ $("playBtn").textContent="❚❚";
+  if ("mediaSession" in navigator && current){
+    navigator.mediaSession.metadata=new MediaMetadata({title:current.title,artist:current.author||"Biblioteca StreamVault"});
+    navigator.mediaSession.setActionHandler("seekbackward",()=>audio.currentTime-=10);
+    navigator.mediaSession.setActionHandler("seekforward",()=>audio.currentTime+=10);
+    navigator.mediaSession.setActionHandler("play",()=>audio.play());
+    navigator.mediaSession.setActionHandler("pause",()=>audio.pause());
+  }};
+audio.onpause=()=>$("playBtn").textContent="▶";
+audio.ontimeupdate=()=>{ $("cur").textContent=fmt(audio.currentTime);
+  if (audio.duration) $("seek").value=audio.currentTime/audio.duration*100; };
+audio.onloadedmetadata=()=>$("dur").textContent=fmt(audio.duration);
+$("seek").onchange=e=>{ if(audio.duration) audio.currentTime=e.target.value/100*audio.duration; };
+$("back10").onclick=()=>audio.currentTime=Math.max(0,audio.currentTime-10);
+$("fwd10").onclick=()=>audio.currentTime=Math.min(audio.duration||1e9,audio.currentTime+10);
+$("speed").onchange=e=>audio.playbackRate=+e.target.value;
+
+// Sesión
+$("loginForm").onsubmit=async e=>{ e.preventDefault(); $("loginError").textContent="";
+  try{ session=await login($("email").value.trim(), $("password").value); saveSession(); enter(); }
+  catch(err){ $("loginError").textContent=err.message; } };
+$("trialBtn").onclick=startTrial;
+$("logoutBtn").onclick=()=>{ session=null; sessionStorage.removeItem("sv_session"); showLogin(""); };
+
+// PWA: instalar + service worker
+let deferred=null;
+addEventListener("beforeinstallprompt",e=>{ e.preventDefault(); deferred=e; $("installBtn").classList.remove("hidden"); });
+$("installBtn").onclick=async()=>{ if(deferred){ deferred.prompt(); await deferred.userChoice; deferred=null; } };
+
+if (session) enter(); else showLogin("");
+})();
+
+</script>
+</body>
+</html>
